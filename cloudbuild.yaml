@@ -1,0 +1,37 @@
+substitutions:
+  _SERVICE: py-bq-load
+  _REGION: us-central1
+  _IMAGE: gcr.io/mlops-poc-01/demo-flask-app
+  _TAG: latest
+
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  id: 'Build image'
+  args: ['build', '-t', '$_IMAGE:$_TAG', '.']
+
+- name: 'gcr.io/cloud-builders/docker'
+  id: 'Run tests inside image'
+  args: ['run', '--rm', '$_IMAGE:$_TAG', 'python', '-m', 'pytest']
+
+- name: 'gcr.io/cloud-builders/docker'
+  id: 'Push image'
+  args: ['push', '$_IMAGE:$_TAG']
+
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  id: 'Deploy to Cloud Run'
+  entrypoint: gcloud
+  args:
+   - 'run'
+   - 'deploy'
+   - '$_SERVICE'
+   - '--image'
+   - '$_IMAGE:$_TAG'
+   - '--region'
+   - '$_REGION'
+   - '--allow-unauthenticated'
+
+images:
+- '$_IMAGE:$_TAG'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
